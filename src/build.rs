@@ -746,6 +746,7 @@ fn configure_unstable_features(
             "et" => "extern_types",
             "faf" => "final_associated_functions",
             "fd" => "fn_delegation",
+            "fk" => "forced_keywords",
             "fp" => "field_projections",
             "frtr" | "frt" => "field_representing_type_raw",
             "gca" => select(&[
@@ -762,6 +763,7 @@ fn configure_unstable_features(
             "gpt" => "generic_pattern_types",
             "iat" => "inherent_associated_types",
             "ir" => "impl_restriction",
+            "is" => "internal_syntax",
             "itaf" => "import_trait_associated_functions",
             "itiat" | "atpit" => "impl_trait_in_assoc_type",
             "itib" => "impl_trait_in_bindings",
