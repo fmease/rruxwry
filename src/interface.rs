@@ -424,7 +424,7 @@ fn extra_args() -> impl IntoIterator<Item = clap::Arg> {
                 .long("identity")
                 .value_name("IDENTITY")
                 .value_parser(Identity::parse_cli_style)
-                .help("Force rust{,do}c's identity"),
+                .help("Force the identity of the underlying engine"),
             // FIXME: Does this actually work for rustdoc?
             clap::Arg::new(id::no_dedupe)
                 .short('D')
@@ -437,7 +437,7 @@ fn extra_args() -> impl IntoIterator<Item = clap::Arg> {
                 .require_equals(true)
                 .num_args(..=1)
                 .default_missing_value("debug")
-                .help("Enable rust{,do}c logging. FILTER defaults to `debug`"),
+                .help("Enable logging in the underlying engine. FILTER defaults to `debug`"),
             clap::Arg::new(id::no_backtrace)
                 .short('B')
                 .long("no-backtrace")
@@ -454,7 +454,7 @@ fn dbg_args() -> impl IntoIterator<Item = clap::Arg> {
             .short('V')
             .long("version")
             .action(clap::ArgAction::SetTrue)
-            .help("Print the underlying rust{,do}c version and halt"),
+            .help("Print the version of the underlying engine and halt"),
         clap::Arg::new(id::verbose)
             .short('v')
             .long("verbose")

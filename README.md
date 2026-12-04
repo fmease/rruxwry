@@ -7,7 +7,7 @@
 <!--{COMMAND-->
 `rruxwry -h`:
 ```
-A wrapper around rust{,do}c for rust{,do}c devs
+A wrapper around rustc&co for rustc&co devs
 
 Usage: rruxwry <COMMAND>
 
@@ -53,11 +53,11 @@ Options:
   -d, --dump <IR>              Print the given compiler IR
   -/, --suppress-lints         Cap lints at allow level
   -#, --internals              Enable internal pretty-printing of data types
-  -I, --identity <IDENTITY>    Force rust{,do}c's identity
+  -I, --identity <IDENTITY>    Force the identity of the underlying engine
   -D, --no-dedupe              Don't deduplicate diagnostics
-      --log[=<FILTER>]         Enable rust{,do}c logging. FILTER defaults to `debug`
+      --log[=<FILTER>]         Enable logging in the underlying engine. FILTER defaults to `debug`
   -B, --no-backtrace           Override `RUST_BACKTRACE` to be `0`
-  -V, --version                Print the underlying rust{,do}c version and halt
+  -V, --version                Print the version of the underlying engine and halt
   -v, --verbose                Use verbose output
       --color <WHEN>           Control when to use color [default: auto] [possible values: auto, always, never]
   -h, --help                   Print help
@@ -89,11 +89,11 @@ Options:
   -F, --feature <NAME>         Enable an experimental library or language feature
   -/, --suppress-lints         Cap lints at allow level
   -#, --internals              Enable internal pretty-printing of data types
-  -I, --identity <IDENTITY>    Force rust{,do}c's identity
+  -I, --identity <IDENTITY>    Force the identity of the underlying engine
   -D, --no-dedupe              Don't deduplicate diagnostics
-      --log[=<FILTER>]         Enable rust{,do}c logging. FILTER defaults to `debug`
+      --log[=<FILTER>]         Enable logging in the underlying engine. FILTER defaults to `debug`
   -B, --no-backtrace           Override `RUST_BACKTRACE` to be `0`
-  -V, --version                Print the underlying rust{,do}c version and halt
+  -V, --version                Print the version of the underlying engine and halt
   -v, --verbose                Use verbose output
       --color <WHEN>           Control when to use color [default: auto] [possible values: auto, always, never]
   -h, --help                   Print help
@@ -135,11 +135,11 @@ Options:
       --theme <THEME>            Set the theme
   -/, --suppress-lints           Cap lints at allow level
   -#, --internals                Enable internal pretty-printing of data types
-  -I, --identity <IDENTITY>      Force rust{,do}c's identity
+  -I, --identity <IDENTITY>      Force the identity of the underlying engine
   -D, --no-dedupe                Don't deduplicate diagnostics
-      --log[=<FILTER>]           Enable rust{,do}c logging. FILTER defaults to `debug`
+      --log[=<FILTER>]           Enable logging in the underlying engine. FILTER defaults to `debug`
   -B, --no-backtrace             Override `RUST_BACKTRACE` to be `0`
-  -V, --version                  Print the underlying rust{,do}c version and halt
+  -V, --version                  Print the version of the underlying engine and halt
   -v, --verbose                  Use verbose output
       --color <WHEN>             Control when to use color [default: auto] [possible values: auto, always, never]
   -h, --help                     Print help
@@ -159,7 +159,7 @@ Arguments:
 
 Options:
   -e, --edition <EDITION>  Set the edition of the crate
-  -V, --version            Print the underlying rust{,do}c version and halt
+  -V, --version            Print the version of the underlying engine and halt
   -v, --verbose            Use verbose output
       --color <WHEN>       Control when to use color [default: auto] [possible values: auto, always, never]
   -h, --help               Print help

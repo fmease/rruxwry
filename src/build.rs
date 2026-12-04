@@ -187,10 +187,10 @@ fn query_engine_version(
     }
 
     match source {
-        // Output by rust{,do}c if bootstrap didn't provide a version.
+        // Output by the engine if bootstrap didn't provide a version.
         "unknown" => Err(Error::Unknown),
-        // This may happen if env var `RUSTC_OVERRIDE_VERSION_STRING` exists
-        // and contains an invalid version as rust{,do}c outputs it verbatim.
+        // This may happen if env var `RUSTC_OVERRIDE_VERSION_STRING` exists and
+        // contains an invalid version as the engine will output it verbatim.
         source => Version::parse(source).map(Version::into_owned).ok_or(Error::Malformed),
     }
 }
@@ -214,8 +214,8 @@ impl QueryEngineVersionError {
             Self::Unknown => "unknown",
             Self::Malformed => "malformed",
             // FIXME: Print actual engine name
-            Self::EngineFailure => "`rust{,do}c` exited unsuccessfully",
-            Self::EngineSpawnFailure => "failed to execute `rustdo{,do}c`",
+            Self::EngineFailure => "the underlying engine exited unsuccessfully",
+            Self::EngineSpawnFailure => "failed to execute the underlying engine",
         }
     }
 }
@@ -231,7 +231,7 @@ pub(crate) fn query_crate_name<'a>(
 
     // If we've been explicitly given a crate name, just use it. It doesn't matter if it
     // doesn't match the `#![crate_name]` since we assume that callers of this function
-    // have already tried executing rust{,do}c under the same configuration `(krate, opts)`
+    // have already tried executing the engine under the same configuration `(krate, opts)`
     // meaning we should've already bailed out on a mismatch reported by the engine.
     //
     // This isn't just a fast path: Querying rustc can fail in practice if the user has
