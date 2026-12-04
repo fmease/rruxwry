@@ -478,12 +478,6 @@ fn configure_late(
         cmd.arg("--cap-lints=allow");
     }
 
-    if opts.b_opts.next_solver {
-        // NOTE: I won't bother with handling older syntaxes (like `-Ztrait-solver=next`)
-        //       because `rrx`'s `-N` won't stay around for long anyway (it's only temporary).
-        cmd.arg("-Znext-solver");
-    }
-
     if opts.b_opts.internals {
         cmd.arg(select_by_version(
             &[
@@ -1300,7 +1294,6 @@ pub(crate) struct BuildOptions {
     pub(crate) extern_crates: Vec<String>,
     pub(crate) suppress_lints: bool,
     pub(crate) internals: bool,
-    pub(crate) next_solver: bool,
     pub(crate) identity: Option<Identity>,
     pub(crate) no_dedupe: bool,
     pub(crate) log: Option<String>,

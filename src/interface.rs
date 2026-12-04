@@ -97,10 +97,6 @@ pub(crate) fn arguments() -> Arguments {
                 .try_remove_one(id::internals)
                 .unwrap_or_default()
                 .unwrap_or_default(),
-            next_solver: matches
-                .try_remove_one(id::next_solver)
-                .unwrap_or_default()
-                .unwrap_or_default(),
             identity: matches.try_remove_one(id::identity).unwrap_or_default(),
             no_dedupe: matches
                 .try_remove_one(id::no_dedupe)
@@ -423,11 +419,6 @@ fn extra_args() -> impl IntoIterator<Item = clap::Arg> {
                 .long("internals")
                 .action(clap::ArgAction::SetTrue)
                 .help("Enable internal pretty-printing of data types"),
-            clap::Arg::new(id::next_solver)
-                .short('N')
-                .long("next-solver")
-                .action(clap::ArgAction::SetTrue)
-                .help("Enable the next-gen trait solver"),
             clap::Arg::new(id::identity)
                 .short('I')
                 .long("identity")
@@ -723,7 +714,6 @@ ids! {
     layout,
     link_to_def,
     log,
-    next_solver,
     no_backtrace,
     no_dedupe,
     normalize,

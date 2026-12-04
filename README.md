@@ -53,7 +53,6 @@ Options:
   -d, --dump <IR>              Print the given compiler IR
   -/, --suppress-lints         Cap lints at allow level
   -#, --internals              Enable internal pretty-printing of data types
-  -N, --next-solver            Enable the next-gen trait solver
   -I, --identity <IDENTITY>    Force rust{,do}c's identity
   -D, --no-dedupe              Don't deduplicate diagnostics
       --log[=<FILTER>]         Enable rust{,do}c logging. FILTER defaults to `debug`
@@ -90,7 +89,6 @@ Options:
   -F, --feature <NAME>         Enable an experimental library or language feature
   -/, --suppress-lints         Cap lints at allow level
   -#, --internals              Enable internal pretty-printing of data types
-  -N, --next-solver            Enable the next-gen trait solver
   -I, --identity <IDENTITY>    Force rust{,do}c's identity
   -D, --no-dedupe              Don't deduplicate diagnostics
       --log[=<FILTER>]         Enable rust{,do}c logging. FILTER defaults to `debug`
@@ -137,7 +135,6 @@ Options:
       --theme <THEME>            Set the theme
   -/, --suppress-lints           Cap lints at allow level
   -#, --internals                Enable internal pretty-printing of data types
-  -N, --next-solver              Enable the next-gen trait solver
   -I, --identity <IDENTITY>      Force rust{,do}c's identity
   -D, --no-dedupe                Don't deduplicate diagnostics
       --log[=<FILTER>]           Enable rust{,do}c logging. FILTER defaults to `debug`
