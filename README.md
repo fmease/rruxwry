@@ -9,24 +9,27 @@
 ```
 A wrapper around rustc&co for rustc&co devs
 
-Usage: rruxwry <COMMAND>
+Usage: rruxwry [OPTIONS] <COMMAND>
 
 Commands:
-  build   Compile the given crate with rustc
-  clippy  Check the given crate with Clippy
-  doc     Document the given crate with rustdoc
-  fmt     Format the given crate with rustfmt
+  build   Compile with rustc
+  clippy  Check with Clippy
+  doc     Document with rustdoc
+  fmt     Format with rustfmt
+  manage  Manage toolchains with rustup
   help    Print this message or the help of the given subcommand(s)
 
 Options:
-  -h, --help  Print help
+  -v, --verbose       Use verbose output
+      --color <WHEN>  Control when to use color [default: auto] [possible values: auto, always, never]
+  -h, --help          Print help
 ```
 <!--COMMAND}-->
 
 <!--{COMMAND-->
 `rruxwry build -h`:
 ```
-Compile the given crate with rustc
+Compile with rustc
 
 Usage: rruxwry build [OPTIONS] [PATH] [-- [VERBATIM]...]
 
@@ -41,6 +44,8 @@ Options:
   -E, --evaluate               Evaluate the given expression and print the result
   -c, --check-only             Don't fully compile, only check the crate
   -@, --directives[=<FLAVOR>]  Enable compiletest-like directives
+  -v, --verbose                Use verbose output
+      --color <WHEN>           Control when to use color [default: auto] [possible values: auto, always, never]
   -T, --compiletest            Check in a compiletest-esque manner
   -., --bless                  Update the test expectations
   -n, --crate-name <NAME>      Set the name of the crate
@@ -58,8 +63,6 @@ Options:
       --log[=<FILTER>]         Enable logging in the underlying engine. FILTER defaults to `debug`
   -B, --no-backtrace           Override `RUST_BACKTRACE` to be `0`
   -V, --version                Print the version of the underlying engine and halt
-  -v, --verbose                Use verbose output
-      --color <WHEN>           Control when to use color [default: auto] [possible values: auto, always, never]
   -h, --help                   Print help
 ```
 <!--COMMAND}-->
@@ -67,7 +70,7 @@ Options:
 <!--{COMMAND-->
 `rruxwry clippy -h`:
 ```
-Check the given crate with Clippy
+Check with Clippy
 
 Usage: rruxwry clippy [OPTIONS] [PATH] [-- [VERBATIM]...]
 
@@ -82,6 +85,8 @@ Options:
   -T, --compiletest            Check in a compiletest-esque manner
   -., --bless                  Update the test expectations
   -n, --crate-name <NAME>      Set the name of the crate
+  -v, --verbose                Use verbose output
+      --color <WHEN>           Control when to use color [default: auto] [possible values: auto, always, never]
   -t, --crate-type <TYPE>      Set the type of the crate
   -e, --edition <EDITION>      Set the edition of the crate
       --cfg <NAME[="VALUE"]>   Enable a configuration
@@ -94,8 +99,6 @@ Options:
       --log[=<FILTER>]         Enable logging in the underlying engine. FILTER defaults to `debug`
   -B, --no-backtrace           Override `RUST_BACKTRACE` to be `0`
   -V, --version                Print the version of the underlying engine and halt
-  -v, --verbose                Use verbose output
-      --color <WHEN>           Control when to use color [default: auto] [possible values: auto, always, never]
   -h, --help                   Print help
 ```
 <!--COMMAND}-->
@@ -103,7 +106,7 @@ Options:
 <!--{COMMAND-->
 `rruxwry doc -h`:
 ```
-Document the given crate with rustdoc
+Document with rustdoc
 
 Usage: rruxwry doc [OPTIONS] [PATH] [-- [VERBATIM]...]
 
@@ -118,7 +121,9 @@ Options:
   -j, --json                     Output JSON instead of HTML
   -@, --directives[=<FLAVOR>]    Enable compiletest-like directives
   -T, --compiletest              Check in a compiletest-esque manner
+  -v, --verbose                  Use verbose output
   -., --bless                    Update the test expectations
+      --color <WHEN>             Control when to use color [default: auto] [possible values: auto, always, never]
   -X, --cross-crate              Enable the cross-crate re-export mode
   -n, --crate-name <NAME>        Set the name of the crate
   -t, --crate-type <TYPE>        Set the type of the crate
@@ -140,8 +145,6 @@ Options:
       --log[=<FILTER>]           Enable logging in the underlying engine. FILTER defaults to `debug`
   -B, --no-backtrace             Override `RUST_BACKTRACE` to be `0`
   -V, --version                  Print the version of the underlying engine and halt
-  -v, --verbose                  Use verbose output
-      --color <WHEN>             Control when to use color [default: auto] [possible values: auto, always, never]
   -h, --help                     Print help
 ```
 <!--COMMAND}-->
@@ -149,7 +152,7 @@ Options:
 <!--{COMMAND-->
 `rruxwry fmt -h`:
 ```
-Format the given crate with rustfmt
+Format with rustfmt
 
 Usage: rruxwry fmt [OPTIONS] [PATH] [-- [VERBATIM]...]
 
@@ -163,6 +166,27 @@ Options:
   -v, --verbose            Use verbose output
       --color <WHEN>       Control when to use color [default: auto] [possible values: auto, always, never]
   -h, --help               Print help
+```
+<!--COMMAND}-->
+
+<!--{COMMAND-->
+`rruxwry manage -h`:
+```
+Manage toolchains with rustup
+
+Usage: rruxwry manage [OPTIONS] <COMMAND>
+
+Commands:
+  install      Install the given toolchains
+  list         List all installed toolchains
+  synchronize  Synchronize this project
+  uninstall    Uninstall the given toolchains
+  help         Print this message or the help of the given subcommand(s)
+
+Options:
+  -v, --verbose       Use verbose output
+      --color <WHEN>  Control when to use color [default: auto] [possible values: auto, always, never]
+  -h, --help          Print help
 ```
 <!--COMMAND}-->
 

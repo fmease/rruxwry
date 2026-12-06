@@ -230,8 +230,8 @@ pub(crate) struct Crate<'a, E = Edition<'a>> {
     pub(crate) edition: Option<E>,
 }
 
-#[derive(Clone)] // FIXME
-#[cfg_attr(test, derive(PartialEq, Eq, Debug))]
+#[derive(Clone, Debug)] // FIXME: Clone
+#[cfg_attr(test, derive(PartialEq, Eq))]
 pub(crate) struct Version<S: AsRef<str>> {
     pub(crate) triple: VersionTriple,
     pub(crate) channel: Channel,
@@ -293,14 +293,10 @@ impl<'src> Version<&'src str> {
             if short_sha.is_empty() {
                 return None;
             }
-
             let date = words.next()?.strip_suffix(')')?;
-            let mut parts = date.split('-');
-            let year = parts.next().unwrap().parse().ok()?; // unwrap: `split` never returns an empty iterator
-            let month = parts.next()?.parse().ok()?;
-            let day = parts.next()?.parse().ok()?;
+            let date = Date::parse(date)?;
 
-            Some(Commit { short_sha, date: Date { year, month, day } })
+            Some(Commit { short_sha, date })
         } else {
             None
         };
@@ -346,7 +342,7 @@ impl<S: AsRef<str>> Version<S> {
                 Channel::Nightly => AnsiColor::BrightWhite.on_default().bold(),
                 _ => AnsiColor::BrightBlack.on_default(),
             })?;
-            commit.date.paint(p)?;
+            write!(p, "{}", commit.date)?;
             p.unset()?;
             write!(p, " ")?;
             p.with(AnsiColor::BrightBlack, fmt!("{}", commit.short_sha.as_ref()))?;
@@ -363,8 +359,7 @@ impl<S: AsRef<str>> Version<S> {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-#[cfg_attr(test, derive(Debug))]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub(crate) struct VersionTriple {
     pub(crate) major: u16,
     pub(crate) minor: u16,
@@ -375,8 +370,8 @@ pub(crate) macro V($major:expr, $minor:expr, $patch:expr) {
     VersionTriple { major: $major, minor: $minor, patch: $patch }
 }
 
-#[derive(Clone, Copy)]
-#[cfg_attr(test, derive(PartialEq, Eq, Debug))]
+#[derive(Clone, Copy, Debug)]
+#[cfg_attr(test, derive(PartialEq, Eq))]
 pub(crate) enum Channel {
     Stable,
     // Indeed, `beta` != `beta.0` according to bootstrap.
@@ -437,8 +432,8 @@ impl Channel {
     }
 }
 
-#[derive(Clone)] // FIXME
-#[cfg_attr(test, derive(PartialEq, Eq, Debug))]
+#[derive(Clone, Debug)] // FIXME: Clone
+#[cfg_attr(test, derive(PartialEq, Eq))]
 pub(crate) struct Commit<S: AsRef<str>> {
     pub(crate) short_sha: S,
     pub(crate) date: Date,
@@ -450,12 +445,21 @@ impl Commit<&str> {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-#[cfg_attr(test, derive(Debug))]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub(crate) struct Date {
     pub(crate) year: u16,
     pub(crate) month: NonZero<u8>,
     pub(crate) day: NonZero<u8>,
+}
+
+impl Date {
+    pub(crate) fn parse(source: &str) -> Option<Self> {
+        let mut parts = source.splitn(3, '-');
+        let year = parts.next().unwrap().parse().ok()?; // unwrap: `split` never returns an empty iterator
+        let month = parts.next()?.parse().ok()?;
+        let day = parts.next()?.parse().ok()?;
+        Some(Self { year, month, day })
+    }
 }
 
 pub(crate) macro D($year:literal, $month:literal, $day:literal) {
@@ -465,9 +469,9 @@ pub(crate) macro D($year:literal, $month:literal, $day:literal) {
     }
 }
 
-impl Date {
-    fn paint(&self, p: &mut Painter<impl io::Write>) -> io::Result<()> {
-        write!(p, "{:04}-{:02}-{:02}", self.year, self.month, self.day)
+impl fmt::Display for Date {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{:04}-{:02}-{:02}", self.year, self.month, self.day)
     }
 }
 

@@ -16,6 +16,7 @@ use crate::{
     utility::{OsStrExt as _, paint::Painter},
 };
 use anstyle::AnsiColor;
+pub(crate) use manage::Mode as ManagementMode;
 use std::{
     ascii::Char,
     cell::LazyCell,
@@ -24,6 +25,8 @@ use std::{
     mem,
     path::{Path, PathBuf},
 };
+
+mod manage;
 
 pub(crate) fn perform(
     op: Operation,
@@ -63,6 +66,7 @@ pub(crate) fn perform(
         }
         Operation::Format => format(krate, opts, cx),
         Operation::QueryEngineVersion(_) => Ok(()),
+        Operation::Manage { mode } => manage::perform(mode, cx),
     }
 }
 
@@ -94,19 +98,19 @@ fn compile_deps(deps: Vec<SourcePathBuf>, registry: &mut Vec<String>, cx: Contex
 }
 
 fn clippy(
-    mode: CompileMode,
+    mode: CompilationMode,
     krate: Crate<'_, ExtEdition<'_>>,
     opts: Options<'_>,
     cx: Context<'_>,
 ) -> Result {
     const E_OPTS: EngineOptions<'_> = EngineOptions::ClippyDriver;
     match mode {
-        CompileMode::Default => {
+        CompilationMode::Default => {
             let typ = krate.typ.or(Some(CrateType::Lib));
             let krate = Crate { typ, ..krate };
             build_default(&E_OPTS, krate, opts, cx)?;
         }
-        CompileMode::DirectiveDriven(dir_opts) => {
+        CompilationMode::DirectiveDriven(dir_opts) => {
             build_directive_driven(E_OPTS, krate, dir_opts, opts, cx)?;
         }
     }
@@ -114,7 +118,7 @@ fn clippy(
 }
 
 fn compile<'a>(
-    mode: CompileMode,
+    mode: CompilationMode,
     run: Run,
     krate: Crate<'a, ExtEdition<'a>>,
     opts: Options<'a>,
@@ -123,13 +127,13 @@ fn compile<'a>(
 ) -> Result {
     let e_opts = EngineOptions::Rustc(c_opts.clone()); // FIXME: clone
     let (krate, opts, run_v_opts) = match mode {
-        CompileMode::Default => {
+        CompilationMode::Default => {
             let typ = krate.typ.or_else(|| matches!(run, Run::No).then_some(CrateType::Lib));
             let krate = Crate { typ, ..krate };
             let (krate, opts) = build_default(&e_opts, krate, opts, cx)?;
             (krate, opts, default())
         }
-        CompileMode::DirectiveDriven(dir_opts) => {
+        CompilationMode::DirectiveDriven(dir_opts) => {
             build_directive_driven(e_opts, krate, dir_opts, opts, cx)?
         }
     };
@@ -181,7 +185,7 @@ fn run(
 }
 
 fn document<'a>(
-    mode: DocMode,
+    mode: DocumentationMode,
     open: Open,
     krate: Crate<'a, ExtEdition<'a>>,
     opts: Options<'a>,
@@ -189,9 +193,13 @@ fn document<'a>(
     cx: Context<'a>,
 ) -> Result {
     let (krate, opts) = match mode {
-        DocMode::Default => build_default(&EngineOptions::Rustdoc(d_opts), krate, opts, cx)?,
-        DocMode::CrossCrate => return document_cross_crate(krate, opts, d_opts, open, cx),
-        DocMode::DirectiveDriven(dir_opts) => {
+        DocumentationMode::Default => {
+            build_default(&EngineOptions::Rustdoc(d_opts), krate, opts, cx)?
+        }
+        DocumentationMode::CrossCrate => {
+            return document_cross_crate(krate, opts, d_opts, open, cx);
+        }
+        DocumentationMode::DirectiveDriven(dir_opts) => {
             let (krate, opts, _) =
                 build_directive_driven(EngineOptions::Rustdoc(d_opts), krate, dir_opts, opts, cx)?;
             (krate, opts)
@@ -621,19 +629,20 @@ impl<S: AsRef<str>> Revision<S> {
 }
 
 pub(crate) enum Operation {
-    Clippy { mode: CompileMode },
-    Compile { mode: CompileMode, run: Run, options: CompileOptions },
-    Document { mode: DocMode, open: Open, options: DocOptions<'static> },
+    Clippy { mode: CompilationMode },
+    Compile { mode: CompilationMode, run: Run, options: CompileOptions },
+    Document { mode: DocumentationMode, open: Open, options: DocOptions<'static> },
     Format,
     QueryEngineVersion(Engine),
+    Manage { mode: ManagementMode },
 }
 
-pub(crate) enum CompileMode {
+pub(crate) enum CompilationMode {
     Default,
     DirectiveDriven(DirectiveOptions),
 }
 
-pub(crate) enum DocMode {
+pub(crate) enum DocumentationMode {
     Default,
     CrossCrate,
     DirectiveDriven(DirectiveOptions),
