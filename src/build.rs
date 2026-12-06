@@ -20,6 +20,7 @@ use std::{
     borrow::Cow,
     cmp::Ordering,
     ffi::OsStr,
+    fmt,
     io::{self, Write as _},
     path::{Path, PathBuf},
     process::ExitStatusError,
@@ -28,6 +29,8 @@ use std::{
 
 mod command;
 mod environment;
+
+// FIXME: The name of this module doesn't make sense with the existence of `query_*`.
 
 pub(crate) fn perform(
     e_opts: &EngineOptions<'_>,
@@ -55,6 +58,9 @@ fn query_engine_path(engine: Engine, cx: Context<'_>) -> Result<PathBuf, QueryEn
     let name = engine.name();
     let toolchain = &cx.opts().toolchain;
 
+    // FIXME: Ad-hoc. context::Options.toolchain should at least be made private and a method of
+    //        the same name should be added that does this logic below if an engine is provided.
+    //        If not, it should error out.
     if let Some(toolchain) = toolchain.as_ref().map(PlusPrefixedToolchain::unprefixed)
         && toolchain.as_encoded_bytes().starts_with(b"/")
     {
@@ -62,7 +68,7 @@ fn query_engine_path(engine: Engine, cx: Context<'_>) -> Result<PathBuf, QueryEn
         return Ok(PathBuf::from_iter([toolchain, OsStr::new("bin"), OsStr::new(name)]));
     }
 
-    let mut cmd = Command::new("rustup", cx);
+    let mut cmd = Command::rustup(cx);
     cmd.env("RUSTUP_AUTO_INSTALL", Some("0"));
 
     if let Some(toolchain) = toolchain {
@@ -852,7 +858,7 @@ fn configure_shallowness(
     Ok(())
 }
 
-fn register_crate_attr(cmd: &mut Command<'_>, args: std::fmt::Arguments<'_>) {
+fn register_crate_attr(cmd: &mut Command<'_>, args: fmt::Arguments<'_>) {
     // NOTE: If <https://github.com/rust-lang/rfcs/pull/3791> gets accepted and implemented,
     //       we need to start switching on the version and change the lowering.
     // Indeed, the `=` is required.
@@ -1074,6 +1080,48 @@ pub(crate) fn open(path: &Path, cx: Context<'_>) -> io::Result<()> {
     }
 
     open::that(path)
+}
+
+pub(crate) fn query_active_channel(cx: Context<'_>) -> Result<Option<ActiveChannel>> {
+    let mut cmd = Command::rustup(cx);
+    if let Some(toolchain) = &cx.opts().toolchain {
+        cmd.arg(toolchain.as_os_str());
+    }
+    cmd.arg("show");
+    cmd.arg("active-toolchain");
+    let output = cmd.execute_capturing_output()?;
+    output.status.exit_ok().map_err(io::Error::other)?;
+    Ok(output.stdout.split_once(|&char| char == b'-').and_then(|(channel, _)| {
+        Some(match channel {
+            b"stable" => ActiveChannel::Stable,
+            b"beta" => ActiveChannel::Beta,
+            b"nightly" => ActiveChannel::Nightly,
+            _ => return None,
+        })
+    }))
+}
+
+#[derive(Debug)]
+pub(crate) enum ActiveChannel {
+    Stable,
+    Beta,
+    Nightly,
+}
+
+impl fmt::Display for ActiveChannel {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Stable => "stable",
+            Self::Beta => "beta",
+            Self::Nightly => "nightly",
+        })
+    }
+}
+
+impl<'cx> Command<'cx> {
+    fn rustup(cx: Context<'cx>) -> Self {
+        Self::new("rustup", cx)
+    }
 }
 
 // FIXME: turn this into a query

@@ -9,7 +9,10 @@ use crate::{
         CrateName, CrateType, DocBackend, Edition, ExtEdition, Identity, PlusPrefixedToolchain,
     },
     directive::{Flavor, Revision},
-    operate::{Bless, CompileMode, DirectiveOptions, DocMode, Open, Operation, Run, Test},
+    operate::{
+        Bless, CompilationMode, DirectiveOptions, DocumentationMode, ManagementMode, Open,
+        Operation, Run, Test,
+    },
     source::SourcePathBuf,
     utility::{Conjunction, ListingExt as _, parse},
 };
@@ -32,20 +35,39 @@ pub(crate) fn arguments() -> Arguments {
         .subcommands([
             clap::Command::new(id::build)
                 .alias("b")
-                .about("Compile the given crate with rustc")
+                .about("Compile with rustc")
                 .defer(with_build_args),
             clap::Command::new(id::clippy)
                 .alias("c")
-                .about("Check the given crate with Clippy")
+                .about("Check with Clippy")
                 .defer(with_clippy_args),
             clap::Command::new(id::doc)
                 .alias("d")
-                .about("Document the given crate with rustdoc")
+                .about("Document with rustdoc")
                 .defer(with_doc_args),
             clap::Command::new(id::fmt)
                 .alias("f")
-                .about("Format the given crate with rustfmt")
+                .about("Format with rustfmt")
                 .defer(with_fmt_args),
+            clap::Command::new(id::manage)
+                .alias("m")
+                .about("Manage toolchains with rustup")
+                .defer(with_manage_args),
+        ])
+        .args([
+            clap::Arg::new(id::verbose)
+                .global(true)
+                .short('v')
+                .long("verbose")
+                .action(clap::ArgAction::SetTrue)
+                .help("Use verbose output"),
+            clap::Arg::new(id::color)
+                .global(true)
+                .long("color")
+                .value_name("WHEN")
+                .default_value("auto")
+                .value_parser(clap::builder::EnumValueParser::<clap::ColorChoice>::new())
+                .help("Control when to use color"),
         ])
         .get_matches_from(args);
 
@@ -53,9 +75,12 @@ pub(crate) fn arguments() -> Arguments {
     let (op, mut matches) = matches.remove_subcommand().unwrap();
     let op = extract_operation(&op, &mut matches);
 
-    let path = matches.remove_one(id::PATH).map(SourcePathBuf::new);
+    let path = matches
+        .try_remove_one(id::path)
+        .map(|path| path.map(SourcePathBuf::new))
+        .unwrap_or_default();
     let source = matches
-        .try_remove_one(id::SOURCE)
+        .try_remove_one(id::source)
         .map(|source| source.map(Source::String))
         .unwrap_or_default();
     let source = path.map(Source::Path).or(source);
@@ -68,11 +93,15 @@ pub(crate) fn arguments() -> Arguments {
             .map(|paths| paths.map(|paths| paths.into_iter().map(SourcePathBuf::new).collect()))
             .unwrap_or_default()
             .unwrap_or_default(),
-        verbatim: matches.remove_many(id::verbatim).map(Iterator::collect).unwrap_or_default(),
+        verbatim: matches
+            .try_remove_many(id::verbatim)
+            .map(|verbatim| verbatim.map(Iterator::collect))
+            .unwrap_or_default()
+            .unwrap_or_default(),
         operation: op,
         crate_name: matches.try_remove_one(id::crate_name).unwrap_or_default(),
         crate_type: matches.try_remove_one(id::crate_type).unwrap_or_default(),
-        edition: matches.remove_one(id::EDITION),
+        edition: matches.try_remove_one(id::edition).unwrap_or_default(),
         b_opts: BuildOptions {
             cfgs: matches
                 .try_remove_many(id::cfgs)
@@ -160,7 +189,7 @@ fn with_build_args(cmd: clap::Command) -> clap::Command {
                 .conflicts_with_all([
                     id::run,
                     id::check_only,
-                    id::PATH,
+                    id::path,
                     id::shallow,
                     id::compiletest,
                 ])
@@ -278,7 +307,7 @@ fn with_doc_args(cmd: clap::Command) -> clap::Command {
                 .long("normalize")
                 .action(clap::ArgAction::SetTrue)
                 .help("Normalize types"),
-            clap::Arg::new(id::THEME).long("theme").help("Set the theme"),
+            clap::Arg::new(id::theme).long("theme").help("Set the theme"),
         ])
         .args(extra_args())
 }
@@ -292,16 +321,28 @@ fn with_fmt_args(cmd: clap::Command) -> clap::Command {
     cmd.arg(path_arg())
         .arg(verbatim_arg("Flags passed to `rustfmt` verbatim"))
         .arg(edition_arg())
-        .args(dbg_args())
+        .arg(query_engine_version_arg())
+}
+
+fn with_manage_args(cmd: clap::Command) -> clap::Command {
+    cmd.subcommand_required(true).subcommands([
+        // FIXME: Toolchain names.
+        clap::Command::new(id::install).alias("i").about("Install the given toolchains"),
+        clap::Command::new(id::list).alias("l").about("List all installed toolchains"),
+        // FIXME: Rename to remove, r?
+        // FIXME: Toolchain names.
+        clap::Command::new(id::synchronize).alias("s").about("Synchronize this project"),
+        clap::Command::new(id::uninstall).alias("u").about("Uninstall the given toolchains"),
+    ])
 }
 
 fn source_args() -> impl IntoIterator<Item = clap::Arg> {
     [
         path_arg(),
-        clap::Arg::new(id::SOURCE)
+        clap::Arg::new(id::source)
             .short(':')
             .long("source")
-            .conflicts_with(id::PATH)
+            .conflicts_with(id::path)
             .help("Provide the source code"),
     ]
 }
@@ -309,7 +350,7 @@ fn source_args() -> impl IntoIterator<Item = clap::Arg> {
 fn path_arg() -> clap::Arg {
     // The path is intentionally optional to enable invocations like `rrc -V`, `rrc -- -h`,
     // `rrc -- -Zhelp`, `rrc -- -Chelp`, etc.
-    clap::Arg::new(id::PATH)
+    clap::Arg::new(id::path)
         .value_parser(clap::builder::ValueParser::path_buf())
         .help("Path to the source file")
 }
@@ -375,7 +416,7 @@ fn crate_name_and_type_args() -> impl IntoIterator<Item = clap::Arg> {
 }
 
 fn edition_arg() -> clap::Arg {
-    clap::Arg::new(id::EDITION)
+    clap::Arg::new(id::edition)
         .short('e')
         .long("edition")
         .value_parser(ExtEdition::parse_cli_style)
@@ -407,66 +448,52 @@ fn cfg_args() -> impl IntoIterator<Item = clap::Arg> {
 }
 
 fn extra_args() -> impl IntoIterator<Item = clap::Arg> {
-    std::iter::chain(
-        [
-            clap::Arg::new(id::suppress_lints)
-                .short('/')
-                .long("suppress-lints")
-                .action(clap::ArgAction::SetTrue)
-                .help("Cap lints at allow level"),
-            clap::Arg::new(id::internals)
-                .short('#')
-                .long("internals")
-                .action(clap::ArgAction::SetTrue)
-                .help("Enable internal pretty-printing of data types"),
-            clap::Arg::new(id::identity)
-                .short('I')
-                .long("identity")
-                .value_name("IDENTITY")
-                .value_parser(Identity::parse_cli_style)
-                .help("Force the identity of the underlying engine"),
-            // FIXME: Does this actually work for rustdoc?
-            clap::Arg::new(id::no_dedupe)
-                .short('D')
-                .long("no-dedupe")
-                .action(clap::ArgAction::SetTrue)
-                .help("Don't deduplicate diagnostics"),
-            clap::Arg::new(id::log)
-                .long("log")
-                .value_name("FILTER")
-                .require_equals(true)
-                .num_args(..=1)
-                .default_missing_value("debug")
-                .help("Enable logging in the underlying engine. FILTER defaults to `debug`"),
-            clap::Arg::new(id::no_backtrace)
-                .short('B')
-                .long("no-backtrace")
-                .action(clap::ArgAction::SetTrue)
-                .help("Override `RUST_BACKTRACE` to be `0`"),
-        ],
-        dbg_args(),
-    )
+    [
+        clap::Arg::new(id::suppress_lints)
+            .short('/')
+            .long("suppress-lints")
+            .action(clap::ArgAction::SetTrue)
+            .help("Cap lints at allow level"),
+        clap::Arg::new(id::internals)
+            .short('#')
+            .long("internals")
+            .action(clap::ArgAction::SetTrue)
+            .help("Enable internal pretty-printing of data types"),
+        clap::Arg::new(id::identity)
+            .short('I')
+            .long("identity")
+            .value_name("IDENTITY")
+            .value_parser(Identity::parse_cli_style)
+            .help("Force the identity of the underlying engine"),
+        // FIXME: Does this actually work for rustdoc?
+        clap::Arg::new(id::no_dedupe)
+            .short('D')
+            .long("no-dedupe")
+            .action(clap::ArgAction::SetTrue)
+            .help("Don't deduplicate diagnostics"),
+        clap::Arg::new(id::log)
+            .long("log")
+            .value_name("FILTER")
+            .require_equals(true)
+            .num_args(..=1)
+            .default_missing_value("debug")
+            .help("Enable logging in the underlying engine. FILTER defaults to `debug`"),
+        clap::Arg::new(id::no_backtrace)
+            .short('B')
+            .long("no-backtrace")
+            .action(clap::ArgAction::SetTrue)
+            .help("Override `RUST_BACKTRACE` to be `0`"),
+    ]
+    .into_iter()
+    .chain(Some(query_engine_version_arg()))
 }
 
-fn dbg_args() -> impl IntoIterator<Item = clap::Arg> {
-    [
-        clap::Arg::new(id::query_engine_version)
-            .short('V')
-            .long("version")
-            .action(clap::ArgAction::SetTrue)
-            .help("Print the version of the underlying engine and halt"),
-        clap::Arg::new(id::verbose)
-            .short('v')
-            .long("verbose")
-            .action(clap::ArgAction::SetTrue)
-            .help("Use verbose output"),
-        clap::Arg::new(id::color)
-            .long("color")
-            .value_name("WHEN")
-            .default_value("auto")
-            .value_parser(clap::builder::EnumValueParser::<clap::ColorChoice>::new())
-            .help("Control when to use color"),
-    ]
+fn query_engine_version_arg() -> clap::Arg {
+    clap::Arg::new(id::query_engine_version)
+        .short('V')
+        .long("version")
+        .action(clap::ArgAction::SetTrue)
+        .help("Print the version of the underlying engine and halt")
 }
 
 fn extract_operation(op: &str, matches: &mut clap::ArgMatches) -> Operation {
@@ -475,7 +502,21 @@ fn extract_operation(op: &str, matches: &mut clap::ArgMatches) -> Operation {
         id::clippy => Engine::ClippyDriver,
         id::doc => Engine::Rustdoc,
         id::fmt => Engine::Rustfmt,
-        id => panic!("unhandled operation `{id}`"),
+        id::manage => {
+            // unwrap: handled by `clap`.
+            let (op, _matches) = matches.remove_subcommand().unwrap();
+
+            return Operation::Manage {
+                mode: match op.as_str() {
+                    id::install => ManagementMode::Install,
+                    id::list => ManagementMode::List,
+                    id::synchronize => ManagementMode::Synchronize,
+                    id::uninstall => ManagementMode::Uninstall,
+                    op => panic!("unhandled operation `{op}`"),
+                },
+            };
+        }
+        op => panic!("unhandled operation `{op}`"),
     };
 
     let query_engine_version: bool =
@@ -496,8 +537,8 @@ fn extract_operation(op: &str, matches: &mut clap::ArgMatches) -> Operation {
                     Run::No
                 },
                 mode: match extract_dir_opts(matches) {
-                    Some(dir_opts) => CompileMode::DirectiveDriven(dir_opts),
-                    None => CompileMode::Default,
+                    Some(dir_opts) => CompilationMode::DirectiveDriven(dir_opts),
+                    None => CompilationMode::Default,
                 },
                 options: CompileOptions {
                     fragment: if evaluate { FragmentKind::Expr } else { FragmentKind::File },
@@ -509,8 +550,8 @@ fn extract_operation(op: &str, matches: &mut clap::ArgMatches) -> Operation {
         }
         Engine::ClippyDriver => Operation::Clippy {
             mode: match extract_dir_opts(matches) {
-                Some(dir_opts) => CompileMode::DirectiveDriven(dir_opts),
-                None => CompileMode::Default,
+                Some(dir_opts) => CompilationMode::DirectiveDriven(dir_opts),
+                None => CompilationMode::Default,
             },
         },
         Engine::Rustdoc => Operation::Document {
@@ -522,9 +563,9 @@ fn extract_operation(op: &str, matches: &mut clap::ArgMatches) -> Operation {
                 matches.remove_one(id::cross_crate).unwrap_or_default(),
                 extract_dir_opts(matches),
             ) {
-                (true, None) => DocMode::CrossCrate,
-                (false, Some(dir_opts)) => DocMode::DirectiveDriven(dir_opts),
-                (false, None) => DocMode::Default,
+                (true, None) => DocumentationMode::CrossCrate,
+                (false, Some(dir_opts)) => DocumentationMode::DirectiveDriven(dir_opts),
+                (false, None) => DocumentationMode::Default,
                 (true, Some(_)) => unreachable!(), // Already caught by `clap`.
             },
             options: DocOptions {
@@ -539,7 +580,7 @@ fn extract_operation(op: &str, matches: &mut clap::ArgMatches) -> Operation {
                 layout: matches.remove_one(id::layout).unwrap_or_default(),
                 link_to_def: matches.remove_one(id::link_to_def).unwrap_or_default(),
                 normalize: matches.remove_one(id::normalize).unwrap_or_default(),
-                theme: match matches.remove_one::<String>(id::THEME) {
+                theme: match matches.remove_one::<String>(id::theme) {
                     // Empty string means unsetting the default theme.
                     Some("") => None,
                     Some(theme) => Some(Theme::Fixed(theme)),
@@ -677,19 +718,17 @@ fn possible_values(values: impl Iterator<Item: std::fmt::Display> + Clone) -> St
 }
 
 macro_rules! ids {
-    ($($id:ident),+ $(,)?) => {
+    (@pick $id:ident) => { stringify!($id) };
+    (@pick $id:ident $value:literal) => { $value };
+    ($( $id:ident $(: $value:literal )? ),+ $(,)?) => {
         #[allow(non_upper_case_globals)]
         mod id {
-            $( pub(super) const $id: &str = stringify!($id); )+
+            $( pub(super) const $id: &str = ids!(@pick $id $( $value )?); )+
         }
     };
 }
 
 ids! {
-    EDITION,
-    PATH,
-    SOURCE,
-    THEME,
     bless,
     build,
     cfgs,
@@ -704,26 +743,35 @@ ids! {
     directives,
     doc,
     dump,
+    edition: "EDITION",
     evaluate,
     extern_,
     fmt,
     hidden,
     identity,
+    install,
     internals,
     json,
     layout,
     link_to_def,
+    list,
     log,
+    manage,
     no_backtrace,
     no_dedupe,
     normalize,
     open,
+    path: "PATH",
     private,
     query_engine_version,
     revision,
     run,
     shallow,
+    source: "SOURCE",
     suppress_lints,
+    synchronize,
+    theme: "THEME",
+    uninstall,
     unstable_features,
     verbatim,
     verbose,
