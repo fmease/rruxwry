@@ -1082,6 +1082,30 @@ pub(crate) fn open(path: &Path, cx: Context<'_>) -> io::Result<()> {
     open::that(path)
 }
 
+pub(crate) fn install_toolchains(toolchains: Vec<String>, cx: Context<'_>) -> Result {
+    let mut cmd = Command::rustup(cx);
+    cmd.arg("install");
+    cmd.args(toolchains);
+    cmd.execute()?.exit_ok().map_err(io::Error::other)?;
+    Ok(())
+}
+
+pub(crate) fn uninstall_toolchains(toolchains: Vec<String>, cx: Context<'_>) -> Result {
+    let mut cmd = Command::rustup(cx);
+    cmd.arg("uninstall");
+    cmd.args(toolchains);
+    cmd.execute()?.exit_ok().map_err(io::Error::other)?;
+    Ok(())
+}
+
+pub(crate) fn list_toolchains(cx: Context<'_>) -> Result {
+    let mut cmd = Command::rustup(cx);
+    cmd.arg("toolchain");
+    cmd.arg("list");
+    cmd.execute()?.exit_ok().map_err(io::Error::other)?;
+    Ok(())
+}
+
 pub(crate) fn query_active_channel(cx: Context<'_>) -> Result<Option<ActiveChannel>> {
     let mut cmd = Command::rustup(cx);
     if let Some(toolchain) = &cx.opts().toolchain {

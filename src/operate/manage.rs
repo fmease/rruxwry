@@ -10,14 +10,14 @@ pub(super) fn perform(mode: Mode, cx: Context<'_>) -> Result {
     match mode {
         // * `main` -> `cargo-toolchain-install-master`
         // * assoc CWD with toolchain in $XDG_DATA_HOME/rruxwry/toolchains.toml
-        Mode::Install => todo!(),   // FIXME
-        Mode::Uninstall => todo!(), // FIXME
+        Mode::Install { toolchains } => build::install_toolchains(toolchains, cx),
+        Mode::List => build::list_toolchains(cx),
         Mode::Synchronize => synchronize(cx),
-        Mode::List => todo!(), // FIXME
+        Mode::Uninstall { toolchains } => build::uninstall_toolchains(toolchains, cx),
     }
 }
 
-pub(super) fn synchronize(cx: Context<'_>) -> Result {
+fn synchronize(cx: Context<'_>) -> Result {
     // FIXME: Traverse upwards to find the manifest.
     //        The `rust-toolchain.toml` file should then be put there.
     if !std::fs::exists("Cargo.toml")? {
@@ -49,10 +49,10 @@ pub(super) fn synchronize(cx: Context<'_>) -> Result {
 
 // FIXME: start/open+end/close "session" / "scope"
 pub(crate) enum Mode {
-    Install,
+    Install { toolchains: Vec<String> },
     List,
     Synchronize,
-    Uninstall,
+    Uninstall { toolchains: Vec<String> },
 }
 
 // FIXME: Log network fetch

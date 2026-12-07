@@ -325,14 +325,24 @@ fn with_fmt_args(cmd: clap::Command) -> clap::Command {
 }
 
 fn with_manage_args(cmd: clap::Command) -> clap::Command {
+    fn toolchain_arg() -> clap::Arg {
+        clap::Arg::new(id::toolchain)
+            .action(clap::ArgAction::Append)
+            .required(true)
+            .help("Name of the toolchain")
+    }
+
     cmd.subcommand_required(true).subcommands([
-        // FIXME: Toolchain names.
-        clap::Command::new(id::install).alias("i").about("Install the given toolchains"),
+        clap::Command::new(id::install)
+            .alias("i")
+            .about("Install the given toolchains")
+            .defer(|cmd| cmd.arg(toolchain_arg())),
         clap::Command::new(id::list).alias("l").about("List all installed toolchains"),
-        // FIXME: Rename to remove, r?
-        // FIXME: Toolchain names.
         clap::Command::new(id::synchronize).alias("s").about("Synchronize this project"),
-        clap::Command::new(id::uninstall).alias("u").about("Uninstall the given toolchains"),
+        clap::Command::new(id::uninstall)
+            .alias("u")
+            .about("Uninstall the given toolchains")
+            .arg(toolchain_arg()),
     ])
 }
 
@@ -504,14 +514,18 @@ fn extract_operation(op: &str, matches: &mut clap::ArgMatches) -> Operation {
         id::fmt => Engine::Rustfmt,
         id::manage => {
             // unwrap: handled by `clap`.
-            let (op, _matches) = matches.remove_subcommand().unwrap();
+            let (op, mut matches) = matches.remove_subcommand().unwrap();
 
             return Operation::Manage {
                 mode: match op.as_str() {
-                    id::install => ManagementMode::Install,
+                    id::install => ManagementMode::Install {
+                        toolchains: matches.remove_many(id::toolchain).unwrap().collect(),
+                    },
                     id::list => ManagementMode::List,
                     id::synchronize => ManagementMode::Synchronize,
-                    id::uninstall => ManagementMode::Uninstall,
+                    id::uninstall => ManagementMode::Uninstall {
+                        toolchains: matches.remove_many(id::toolchain).unwrap().collect(),
+                    },
                     op => panic!("unhandled operation `{op}`"),
                 },
             };
@@ -771,6 +785,7 @@ ids! {
     suppress_lints,
     synchronize,
     theme: "THEME",
+    toolchain: "TOOLCHAIN",
     uninstall,
     unstable_features,
     verbatim,
