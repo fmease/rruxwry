@@ -8,13 +8,36 @@ const MANIFESTS_URL: &str = "http://static.rust-lang.org/manifests.txt";
 
 pub(super) fn perform(mode: Mode, cx: Context<'_>) -> Result {
     match mode {
-        // * `main` -> `cargo-toolchain-install-master`
-        // * assoc CWD with toolchain in $XDG_DATA_HOME/rruxwry/toolchains.toml
-        Mode::Install { toolchains } => build::install_toolchains(toolchains, cx),
+        Mode::Install { toolchains } => install(toolchains, cx),
         Mode::List => build::list_toolchains(cx),
         Mode::Synchronize => synchronize(cx),
         Mode::Uninstall { toolchains } => build::uninstall_toolchains(toolchains, cx),
     }
+}
+
+fn install(mut toolchains: Vec<String>, cx: Context<'_>) -> Result {
+    // * assoc CWD with toolchain in $XDG_DATA_HOME/rruxwry/toolchains.toml
+
+    let mut install_latest_main = false;
+
+    toolchains.retain(|toolchain| {
+        if toolchain == "main" {
+            install_latest_main = true;
+            return false;
+        }
+
+        true
+    });
+
+    if install_latest_main {
+        build::install_latest_main(cx)?;
+    }
+
+    if !toolchains.is_empty() {
+        build::install_toolchains(toolchains, cx)?;
+    }
+
+    Ok(())
 }
 
 fn synchronize(cx: Context<'_>) -> Result {

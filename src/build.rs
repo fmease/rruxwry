@@ -1082,6 +1082,12 @@ pub(crate) fn open(path: &Path, cx: Context<'_>) -> io::Result<()> {
     open::that(path)
 }
 
+pub(crate) fn install_latest_main(cx: Context<'_>) -> Result {
+    let cmd = Command::new("rustup-toolchain-install-master", cx);
+    cmd.execute()?.exit_ok().map_err(io::Error::other)?;
+    Ok(())
+}
+
 pub(crate) fn install_toolchains(toolchains: Vec<String>, cx: Context<'_>) -> Result {
     let mut cmd = Command::rustup(cx);
     cmd.arg("install");
