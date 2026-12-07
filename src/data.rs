@@ -1,5 +1,5 @@
 use crate::{
-    build::Engine,
+    command::Engine,
     context::Context,
     diagnostic::fmt,
     source::SourcePath,
@@ -59,7 +59,7 @@ impl<'a> Edition<'a> {
         // FIXME: Simplify the impl using something like `select_by_version`
 
         // FIXME: Error out on failure.
-        let version = engine.version(cx).ok()?;
+        let version = engine.adjusted_version(cx).ok()?;
         match version.channel {
             // FIXME: Audit beta channel.
             Channel::Stable | Channel::Beta { .. } => match () {

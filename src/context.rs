@@ -1,5 +1,8 @@
 use crate::{
-    build::{DebugOptions, Engine, QueryEnginePathError, QueryEngineVersionError},
+    command::{
+        DebugOptions, Engine,
+        query::{QueryEnginePathError, QueryEngineVersionError},
+    },
     data::{PlusPrefixedToolchain, Version},
     source::SourceMap,
     utility::small_fixed_map::{SmallFixedMap, SmallKey},
@@ -72,12 +75,12 @@ macro_rules! store {
     };
 }
 
-// FIXME: Smh. provide these from within mod `build`.
+// FIXME: Smh. provide these from within mod `command::query` smh.
 store! {
     // FIXME: Smh. return `&'cx Path` instead of `PathBuf`.
-    query_engine_path(engine: Engine) -> Result<PathBuf, QueryEnginePathError>;
+    engine_path(engine: Engine) -> Result<PathBuf, QueryEnginePathError>;
     // FIXME: Smh. return `&'cx Version<String>` or better yet `Version<&'cx str>` instead of `Version<String>`.
-    query_engine_version(engine: Engine) -> Result<Version<String>, QueryEngineVersionError>;
+    engine_version(engine: Engine) -> Result<Version<String>, QueryEngineVersionError>;
 }
 
 pub(crate) macro invoke($cx:ident.$query:ident($input:expr)) {

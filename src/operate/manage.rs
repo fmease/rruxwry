@@ -1,4 +1,4 @@
-use crate::build::{self, ActiveChannel};
+use crate::command::{self, ActiveChannel};
 use crate::context::Context;
 use crate::data::Date;
 use crate::diagnostic::{error, fmt};
@@ -9,9 +9,9 @@ const MANIFESTS_URL: &str = "http://static.rust-lang.org/manifests.txt";
 pub(super) fn perform(mode: Mode, cx: Context<'_>) -> Result {
     match mode {
         Mode::Install { toolchains } => install(toolchains, cx),
-        Mode::List => build::list_toolchains(cx),
+        Mode::List => command::list_toolchains(cx),
         Mode::Synchronize => synchronize(cx),
-        Mode::Uninstall { toolchains } => build::uninstall_toolchains(toolchains, cx),
+        Mode::Uninstall { toolchains } => command::uninstall_toolchains(toolchains, cx),
     }
 }
 
@@ -30,11 +30,11 @@ fn install(mut toolchains: Vec<String>, cx: Context<'_>) -> Result {
     });
 
     if install_latest_main {
-        build::install_latest_main(cx)?;
+        command::install_latest_main(cx)?;
     }
 
     if !toolchains.is_empty() {
-        build::install_toolchains(toolchains, cx)?;
+        command::install_rustup_toolchains(toolchains, cx)?;
     }
 
     Ok(())
@@ -81,7 +81,7 @@ pub(crate) enum Mode {
 // FIXME: Log network fetch
 fn query_latest_version(cx: Context<'_>) -> Result<String> {
     // FIXME: unwrap
-    let channel = build::query_active_channel(cx)?.unwrap();
+    let channel = command::query::active_channel(cx)?.unwrap();
     let suffix = match channel {
         ActiveChannel::Stable => "/channel-rust-stable.toml",
         ActiveChannel::Beta => "/channel-rust-beta.toml",

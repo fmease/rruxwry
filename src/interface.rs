@@ -1,7 +1,7 @@
 //! The command-line interface.
 
 use crate::{
-    build::{
+    command::{
         BuildOptions, CompileOptions, DebugOptions, DocOptions, Engine, Feature, FragmentKind, Ir,
         Shallowness, Theme,
     },

@@ -14,7 +14,7 @@
 //        want to provide a mechanism to circumvent that. E.g., `--force` or `-S <allow|warn>=...`.
 
 use crate::{
-    build::VerbatimOptions,
+    command::VerbatimOptions,
     context::Context,
     data::{CrateName, CrateType},
     diagnostic::{EmittedError, error, fmt, warn},

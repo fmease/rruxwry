@@ -34,7 +34,7 @@ use crate::{interface::Source, source::SourcePathBuf};
 use diagnostic::{bug, fmt};
 use std::process::ExitCode;
 
-mod build;
+mod command;
 mod context;
 mod data;
 mod diagnostic;
@@ -86,9 +86,9 @@ fn try_main() -> error::Result {
         edition: args.edition,
     };
 
-    let opts = build::Options {
+    let opts = command::Options {
         b_opts: args.b_opts,
-        v_opts: build::VerbatimOptions {
+        v_opts: command::VerbatimOptions {
             arguments: args.verbatim.iter().map(String::as_str).collect(),
             variables: Vec::new(),
         },

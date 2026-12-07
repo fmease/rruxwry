@@ -1,9 +1,5 @@
-//! High-level build operations.
-//!
-//! The low-level build routines are defined in [`crate::build`].
-
 use crate::{
-    build::{
+    command::{
         self, CompileOptions, DocOptions, Engine, EngineOptions, ImplyUnstableOptions, Options,
         VerbatimOptions,
     },
@@ -150,7 +146,7 @@ fn run(
     run_v_opts: VerbatimOptions<'_>,
     cx: Context<'_>,
 ) -> Result {
-    let crate_name = build::query_crate_name(krate, &opts, c_opts, cx).map_err(|error| {
+    let crate_name = command::query::crate_name(krate, &opts, c_opts, cx).map_err(|error| {
         // FIXME: Actually create a 'parent' error diagnostic with a message akin to
         //        "failed to run the built binary (requested …)" and smh.
         //        'tuck' the QueryCrateNameError below it (i.e., more indented).
@@ -170,7 +166,7 @@ fn run(
     let mut path = PathBuf::from_iter([".", path]);
     path.set_extension(std::env::consts::EXE_EXTENSION);
 
-    build::run(&path, &run_v_opts, cx)
+    command::run(&path, &run_v_opts, cx)
         .map_err(|error| {
             self::error(fmt!("failed to run the built binary `{}`", path.display()))
                 .note(fmt!("{error}"))
@@ -221,7 +217,7 @@ fn format(krate: Crate<'_, ExtEdition<'_>>, opts: Options<'_>, cx: Context<'_>) 
     const E_OPTS: EngineOptions<'_> = EngineOptions::Rustfmt;
     let edition = krate.edition.unwrap_or(ExtEdition::LatestStable).resolve(E_OPTS.engine(), cx);
     let krate = Crate { edition, ..krate };
-    build::perform(&E_OPTS, krate, &opts, ImplyUnstableOptions::No, cx)
+    command::build(&E_OPTS, krate, &opts, ImplyUnstableOptions::No, cx)
 }
 
 fn open(krate: Crate<'_>, opts: &Options<'_>, cx: Context<'_>) -> Result {
@@ -235,18 +231,19 @@ fn open(krate: Crate<'_>, opts: &Options<'_>, cx: Context<'_>) -> Result {
     {
         artifact_path.push(path.with_extension("html").file_name().unwrap());
     } else {
-        let crate_name = build::query_crate_name(krate, opts, default(), cx).map_err(|error| {
-            // FIXME: Actually create a 'parent' error diagnostic with a message akin to
-            //        "failed to open the generated docs (requested …)" and smh.
-            //        'tuck' the QueryCrateNameError below it (i.e., more indented).
-            error.emit()
-        })?;
+        let crate_name =
+            command::query::crate_name(krate, opts, default(), cx).map_err(|error| {
+                // FIXME: Actually create a 'parent' error diagnostic with a message akin to
+                //        "failed to open the generated docs (requested …)" and smh.
+                //        'tuck' the QueryCrateNameError below it (i.e., more indented).
+                error.emit()
+            })?;
 
         artifact_path.push(crate_name.as_str());
         artifact_path.push("index.html");
     }
 
-    build::open(&artifact_path, cx).map_err(|error| {
+    command::open(&artifact_path, cx).map_err(|error| {
         self::error(fmt!("failed to open the generated docs in a browser"))
             .note(fmt!("{error}"))
             .done()
@@ -272,7 +269,7 @@ fn document_cross_crate(
     // FIXME: The clone is awful!
     let (krate, _) = build_default(&EngineOptions::Rustc(default()), krate, opts.clone(), cx)?;
 
-    let crate_name = build::query_crate_name(krate, &opts, default(), cx).map_err(|error| {
+    let crate_name = command::query::crate_name(krate, &opts, default(), cx).map_err(|error| {
         // FIXME: Actually create a 'parent' error diagnostic with a message akin to
         //        "failed to XYZ (requested …)" and smh.
         //        'tuck' the QueryCrateNameError below it (i.e., more indented).
@@ -311,7 +308,7 @@ fn document_cross_crate(
         ..krate
     };
 
-    build::perform(&EngineOptions::Rustdoc(d_opts), krate, &opts, ImplyUnstableOptions::Yes, cx)?;
+    command::build(&EngineOptions::Rustdoc(d_opts), krate, &opts, ImplyUnstableOptions::Yes, cx)?;
 
     // FIXME: Move this out of this function into the caller `document` to further simplify things
     match open {
@@ -335,7 +332,7 @@ fn build_default<'a>(
     let edition = krate.edition.unwrap_or(ExtEdition::LatestStable).resolve(e_opts.engine(), cx);
     let krate = Crate { edition, ..krate };
     populate_extern_prelude(krate.typ, &mut opts.b_opts.extern_crates);
-    build::perform(e_opts, krate, &opts, ImplyUnstableOptions::Yes, cx)?;
+    command::build(e_opts, krate, &opts, ImplyUnstableOptions::Yes, cx)?;
     Ok((krate, opts))
 }
 
@@ -455,7 +452,7 @@ fn build_directive_driven<'a>(
         EngineOptions::ClippyDriver | EngineOptions::Rustc(..) | EngineOptions::Rustfmt => {}
     };
 
-    build::perform(&e_opts, krate, &opts, ImplyUnstableOptions::No, cx)?;
+    command::build(&e_opts, krate, &opts, ImplyUnstableOptions::No, cx)?;
     Ok((krate, opts, directives.run_v_opts))
 }
 
@@ -524,7 +521,7 @@ fn compile_auxiliary<'a>(
 
     populate_extern_prelude(krate.typ, &mut opts.b_opts.extern_crates);
 
-    build::perform(
+    command::build(
         match e_opts {
             // FIXME: Does this actually work as expected wrt. to check-only?
             //        Does this lead to all crates in the dependency graph to
@@ -542,7 +539,7 @@ fn compile_auxiliary<'a>(
     )?;
 
     if doc && let EngineOptions::Rustdoc(_) = e_opts {
-        build::perform(
+        command::build(
             // FIXME: Do we actually want to forward these doc opts from the parent crate??
             e_opts,
             krate,
@@ -612,8 +609,8 @@ fn render_engine_version(engine: Engine, opts: &Options<'_>, cx: Context<'_>) ->
 
     for &engine in engines {
         write!(p, "{:>padding$}: ", engine.name())?;
-        match engine.real_version(cx) {
-            Ok(version) => version.paint(build::probe_identity(opts), &mut p),
+        match engine.version(cx) {
+            Ok(version) => version.paint(command::probe_identity(opts), &mut p),
             Err(error) => p.with(AnsiColor::Red, |p| write!(p, "[{}]", error.short_desc())),
         }?;
         writeln!(p)?;

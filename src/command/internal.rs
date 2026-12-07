@@ -11,7 +11,7 @@ use std::{
     process,
 };
 
-pub(crate) struct Command<'cx> {
+pub(super) struct Command<'cx> {
     raw: process::Command,
     feed: Option<Cow<'cx, str>>,
     cx: Context<'cx>,
